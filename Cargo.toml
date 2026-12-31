@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/mcp", "crates/runner", "crates/remote", "crates/link", "crates/cli", "crates/app"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+dibs-core = { path = "crates/core" }
+dibs-mcp = { path = "crates/mcp" }
+dibs-runner = { path = "crates/runner" }
+dibs-remote = { path = "crates/remote" }
+dibs-link = { path = "crates/link" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly }
+    # Bad releases are usually found within days, so let others go first.
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups:
+      rust: { patterns: ["*"] }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 2
+    groups:
+      android: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }

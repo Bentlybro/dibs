@@ -1,0 +1,25 @@
+[package]
+name = "dibs-remote"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dibs-core.workspace = true
+dibs-runner.workspace = true
+serde = { workspace = true, features = ["rc"] }
+serde_json.workspace = true
+anyhow.workspace = true
+uuid.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["pem", "ring"] }
+tower-http = { version = "0.6", default-features = false, features = ["compression-gzip"] }
+if-addrs = "0.16"
+sha2 = "0.11"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net"] }
+
+[dev-dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls", "json", "gzip"] }

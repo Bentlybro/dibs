@@ -1,0 +1,6 @@
+<resources>
+    <color name="bg">#090A0C</color>
+    <style name="Dibs" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>

@@ -1,0 +1,56 @@
+dibs: a board that Claude Code workers pick cards from
+======================================================
+
+This is an early version. Expect rough edges. It is a hobby project, not made or
+endorsed by Anthropic.
+
+
+BEFORE YOU START
+
+- You need Claude Code and your own Claude account. dibs checks for it when it
+  opens, and tells you what to type if something is missing.
+- Git is optional, but get it. Without git nothing can be undone, and only one
+  worker builds at a time.
+
+
+WHAT YOU SHOULD KNOW
+
+- Workers change files and run commands on your PC, as you, without asking
+  each time. They are told to stay in the project and never to push. That is an
+  instruction, not a wall. Use a project that is in git or that you have a copy of.
+- Only add projects you trust. Workers use the tools (.mcp.json) and notes
+  (CLAUDE.md) that come with a project, without asking.
+- A phone or PC you pair can do all you can do in dibs, workers included.
+  The link is off until you turn it on.
+- Several workers use up your Claude limit several times as fast. Start with one
+  or two: Settings, the sliders at the top right.
+- Your projects and your board stay on your PC. What workers read and write goes
+  to Claude, as always with Claude Code.
+
+
+INSTALL
+
+Windows   Run dibs-...-windows-setup.exe. It isn't signed yet, so Windows may
+          say "Windows protected your PC". Only go on if you got the file
+          from github.com/Bentlybro/dibs: More info, then Run anyway.
+Linux     Unpack the download, then run ./install.sh in that folder.
+
+To update, close dibs and install the newer one over it. Your board stays.
+
+
+YOUR FIRST TEN MINUTES
+
+1. Open dibs and press "Add a project". Pick a folder.
+2. Write what you want in the box along the bottom, as messy as you like. The
+   planner turns it into cards.
+3. Press "Start workers".
+4. Look under "Needs you". Read what was done, look at Changes, press Accept.
+   Or say what is wrong and send it back.
+
+
+SOMETHING WRONG?
+
+Help, at the bottom left, then "Make a problem report". It makes a text file
+and opens it. Nothing is sent by itself. Read it, take out
+anything private, and post it at github.com/Bentlybro/dibs/issues, where anyone
+can read it.

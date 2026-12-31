@@ -1,0 +1,170 @@
+name: Downloads
+
+# Builds what you hand to people, then tries it on clean machines. A tag such
+# as v0.2.0 also puts it in a draft release, which only you can publish.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["packaging/**", ".github/workflows/release.yml", ".github/scripts/**", "scripts/package-linux.sh"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # More than the two in .cargo/config.toml: nobody else uses these machines.
+  CARGO_BUILD_JOBS: 4
+
+jobs:
+  windows:
+    name: Build for Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: .github/scripts/tag-is-version.sh
+      - run: cargo build --release --locked -p dibs-app -p dibs-cli
+      - name: Must not need Microsoft's C++ runtime
+        run: |
+          if grep -aiq 'vcruntime140' target/release/dibs-app.exe target/release/dibs.exe; then exit 1; fi
+      - run: python scripts/licences.py x86_64-pc-windows-msvc
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"$')[0].Matches.Groups[1].Value
+          New-Item -ItemType Directory target/package | Out-Null
+          Copy-Item target/release/dibs.exe, target/release/dibs-app.exe, target/THIRD-PARTY.txt, packaging/START-HERE.txt target/package
+          Copy-Item LICENSE target/package/LICENSE.txt
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$version" "/DFiles=$PWD\target\package" "/O$PWD\out" packaging\windows\dibs.iss
+          if ($LASTEXITCODE -ne 0) { throw 'The installer did not build.' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Build for Linux
+    # The oldest one there is, because a program runs on newer Linux but not on older.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: .github/scripts/tag-is-version.sh
+      - run: cargo build --release --locked -p dibs-app -p dibs-cli
+      - run: python3 scripts/licences.py x86_64-unknown-linux-gnu
+      - name: Pack it up
+        run: |
+          folder=$(scripts/package-linux.sh)
+          mkdir out
+          tar -czf "out/$(basename "$folder").tar.gz" -C "$(dirname "$folder")" "$(basename "$folder")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+
+  try-windows:
+    name: Try it on ${{ matrix.os }}
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows
+          path: download
+      - name: Install, open, update, uninstall
+        shell: pwsh
+        run: .github/scripts/try-windows.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: window-${{ matrix.os }}
+          path: window.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+  try-linux:
+    name: Try it on ${{ matrix.on }}
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        on: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "fedora:latest", "archlinux:latest"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
+          path: download
+      - name: Install, open, uninstall
+        env:
+          ON: ${{ matrix.on }}
+        run: docker run --rm -v "$PWD:/work" -w /work "$ON" sh .github/scripts/try-linux.sh
+      - name: Name the picture
+        if: ${{ !cancelled() }}
+        id: picture
+        env:
+          ON: ${{ matrix.on }}
+        run: echo "name=window-${ON%%:*}-${ON##*:}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ steps.picture.outputs.name }}
+          path: window.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release:
+    name: Draft release
+    needs: [try-windows, try-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{windows,linux}"
+          merge-multiple: true
+          path: out
+      - name: Put the downloads in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd out
+          sha256sum ./* > SHA256SUMS.txt
+          gh release create "$TAG" --draft --prerelease --title "dibs ${TAG#v}" --notes "An early version. Let your Claude install it with SETUP.md, or read START-HERE.txt first." ./*

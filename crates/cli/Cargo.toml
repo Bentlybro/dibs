@@ -1,0 +1,16 @@
+[package]
+name = "dibs-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "dibs"
+path = "src/main.rs"
+
+[dependencies]
+dibs-core.workspace = true
+dibs-mcp.workspace = true
+dibs-runner.workspace = true
+anyhow.workspace = true

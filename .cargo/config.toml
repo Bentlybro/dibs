@@ -1,0 +1,6 @@
+[build]
+jobs = 2
+
+# Without this, dibs won't open on a Windows PC that lacks Microsoft's C++ runtime.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
