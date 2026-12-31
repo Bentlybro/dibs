@@ -26,7 +26,7 @@ winit = { version = "0.30", default-features = false }
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }
 # Draws in software where there is no graphics driver, see graphics.rs.
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
-wgpu = { version = "30", default-features = false, features = ["dx12", "wgsl"] }
+wgpu = { version = "31", default-features = false, features = ["dx12", "wgsl"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.38", default-features = false, features = ["x11", "wayland"] }
